@@ -51,6 +51,28 @@ Contingency: Pause the affected work, resolve the shared contract, and pair on o
 
 Priority reason: This risk ranks second because it affects parallel development, but the team can test and reduce it through the first prototype.
 
+## R-3 — Partner case materials may not fit the case form
+
+- Category: Technical / Product
+- Likelihood: Medium — the form was designed from the first two templates, and the partner has since shared materials that do not fit it.
+- Impact: High — FR-8 import and the New Case form may need rework late in the project, and faculty may not be able to enter real cases in the format they use.
+- Owner: William Zhao
+- Status: Open
+
+The New Case form (`client/src/templates/caseTemplate.ts`) has one Initial Software Setup and one Scenario Progression Grid. The CR_1 template has three versions of one scenario, and CR_2 has three separate scenarios; FR-8 requires importing both. Later materials add a simulated EHR workbook (13 sheets, including MAR, timed vital signs, and labs) and a companion patient chart. Today these can only be stored as attachments, which search and the form cannot read.
+
+Response — Mitigate:
+- Ask the partner which parts must be editable structured data and which can stay as attachments, and how common multi-scenario cases are (Dec 1 partner meeting).
+- Bring the answer to the team as a decision (chaired by William), and record it as an ADR with Status Accepted.
+- Keep original files as attachments in every option, so nothing is lost while the form changes.
+- Create board issues for the agreed form and import changes, with owners.
+
+Trigger: The partner confirms that multi-scenario cases or EHR sheets must be editable in the app, or FR-8 import fails on CR_1 or CR_2.
+
+Contingency: Support multi-scenario cases first, since both templates need it, and keep EHR sheets as attachments until there is time to model them.
+
+Priority reason: This risk ranks third because it can force rework in the form, schema use, and import, but the team can reduce it with one partner answer and one team decision.
+
 ## External Prerequisites
 
 “Not recorded” means this register needs confirmation. It does not mean no one has acted.
