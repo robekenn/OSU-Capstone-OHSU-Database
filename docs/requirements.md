@@ -4,6 +4,21 @@
 Faculty at the OHSU School of Nursing run simulation cases across multiple campuses. Each case is a long document. There is no central place to store them, so faculty cannot easily find a case by course, campus, or learning outcome, tell which copy is current, or reuse a case at another campus.
 
 ## Functional Requirements
+
+### Current implementation (2026-12-01)
+
+FR-1, FR-2, FR-3 and FR-6 have API implementations. FR-4 is partial: list responses lack campus display. FR-5 is partial: creation accepts outcome links, but there is no standalone mapping editor. FR-7, FR-8 and FR-9 are planned; review tables and attachments are not a review workflow or document conversion.
+
+| Scope | Regression evidence |
+|---|---|
+| FR-1 | `server/tests/instructor-access.test.ts`: public health, protected routes, fail-closed identity checks and 401/403 |
+| FR-2, FR-5 | `server/tests/case-create.test.ts`, `server/tests/case-filters.test.ts`: draft transaction, typed links, deduplication, rollback |
+| FR-3 | `server/tests/case-filters.test.ts`: preservation of old data/links, stale edit rejection and pointer-update rollback |
+| FR-4, FR-6 | `client/tests/cases.test.tsx`, `client/tests/case-filters.test.tsx`, `server/tests/case-filters.test.ts` |
+| Archive/restore | `server/tests/case-filters.test.ts`: active drafts can be hidden/restored without losing versions; non-draft changes rejected |
+| Attachments | `server/tests/attachments.test.ts`, `db/tests/test_case_files.sql`: version links and upload boundaries; storage uses test doubles, not malware scanning |
+
+These tests run in CI; hosted Auth/Storage configuration and performance still require separate evidence.
 FR-1: Only team-provisioned OHSU instructor accounts can sign in. There is no self-service signup or Owner/Admin hierarchy; every approved instructor has the same application access. Acceptance: a missing or invalid token gets 401 on protected API routes; an authenticated but unapproved identity gets 403. The health check remains public and contains no application data.
 
 FR-2: An author creates a case with a title and template content, saved as a draft. Acceptance: A missing title returns 400 and writes nothing; success writes one case row and one version row in a single transaction.
@@ -36,10 +51,22 @@ C-2: Supabase Auth provides sign-in today, with team-provisioned instructor acco
 
 C-3: No real patient data.
 
+C-4: Instructor-only use and no public signup are scope constraints. Partner documents, credentials and identifying data cannot be published as fixtures. Hosting, production identity, licensing and permitted template use require partner/IT decisions the team cannot self-approve.
+
 ## Success Metrics
+These existing targets are proposed, not recorded partner commitments or measured results. Confirm them before collection; record any later change rather than selecting targets to fit results.
+
 - Faculty have entered at least 50 cases by the end of term 3.
 - Faculty from at least 2 campuses have signed in.
 - Finding a known case by course and outcome takes 30 seconds in a test with 3 faculty.
+
+| Metric | Proposed collection and start | Success/failure decision |
+|---|---|---|
+| 50 faculty-entered cases by term 3 end | Approved aggregate count, excluding synthetic/demo/duplicate cases; start after real-content permission and counting rules are agreed | At least 50 supports adoption; otherwise review access/workflow barriers with the partner |
+| Instructors from 2 campuses sign in | Approved participant roster and witnessed sessions, starting at first winter faculty session; do not infer user campus from case links | At least 2 campuses supports reach; otherwise recruit the missing campus through the partner |
+| Known-case search within 30 seconds for 3 faculty | Timed synthetic task sheet recording correct case and elapsed time, starting at the first winter session before final release; no names/recordings in Git | Each of 3 finds the correct case without coaching within 30 seconds; any failure triggers revision and a fresh-task retest |
+
+No measurements or analytics pipeline are claimed. NFR-1 and NFR-3 require a documented fixture, environment, timing method and results before being marked met.
 
 ## Non-goals
 - Co-editing one case simultaneously.

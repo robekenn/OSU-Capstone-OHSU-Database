@@ -220,7 +220,7 @@ Run these from the repository root. README.md ("Run the app") has the full local
 | Start the API | `npm run dev --workspace server` (reads `server/.env`) |
 | Start the client | `npm run dev --workspace client` |
 
-Not set up yet: a formatter, a migration runner, and seed data. When you change `db/schema.sql`, also add a numbered file in `db/migrations/` if existing databases need the change; migrations are applied by hand with `psql`. CI does not set `TEST_DATABASE_URL`, so the server's database tests are skipped there; run them locally when you change server routes or queries. Say so in the pull request rather than claiming checks ran that didn't.
+Not set up yet: a formatter, a migration runner, and seed data. When you change `db/schema.sql`, also add a numbered file in `db/migrations/` if existing databases need the change; migrations are applied by hand with `psql`. CI sets `TEST_DATABASE_URL` to a disposable PostgreSQL service, so API database tests run on every PR. Run them locally too when changing server routes or queries. Say so in the pull request rather than claiming checks ran that didn't.
 
 For all code:
 

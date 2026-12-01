@@ -1,7 +1,7 @@
 # OHSU Simulation Case Database — System Design
 
 **Status:** Draft  
-**Last updated:** 2026-11-17  
+**Last updated:** 2026-12-01
 **Scope:** Current repository state and the next implementation phase
 
 This document is the shared technical design for the OHSU Simulation Case Database. It distinguishes implemented behavior from planned or pending decisions so that the team does not treat an RFC recommendation as deployed architecture.
@@ -69,7 +69,7 @@ flowchart TB
 | API | Authentication, authorization, business rules, transactions, document processing, and all database/file access | **Partly implemented.** `server/` is an Express + TypeScript app with zod input validation and parameterized `pg` queries. Case, lookup, and profile routes require a verified and provisioned instructor; the health check stays public. |
 | PostgreSQL | Durable case, version, taxonomy, usage, outcome, and review data | **Implemented.** Schema and database tests run against PostgreSQL 16.15 in CI. |
 | Object storage | Private original uploads and generated export artifacts; database stores metadata and object keys | **Interim.** Case attachments (#63) use a private Supabase Storage bucket behind a replaceable interface (§3.3). The S3 RFC is still Proposed, and production storage and retention are unresolved. |
-| OHSU OIDC | User authentication and identity claims | **Pending integration details.** The API must still enforce authorization independently of the browser. |
+| OHSU OIDC | User authentication and identity claims | **Pending production SSO decision.** Supabase Auth and the server-side instructor check are implemented. |
 
 The system begins as a modular monolith: one web client, one API deployment, one relational database, and—if approved—one private object store. Microservices and asynchronous queues are not justified by the current scale or requirements.
 
@@ -104,7 +104,7 @@ The following endpoints are the baseline implementation contract. Before client 
 | `GET /api/cases/:caseId` | See "Initial current-version detail view" below. | No history, mappings, or review summary. |
 | `GET /api/courses`, `GET /api/campuses`, `GET /api/outcomes` | Return the campuses, courses, and outcomes that at least one case uses (an outcome only if a case's current version maps to it), sorted, for the Cases page's filter dropdowns (#77). Nobody seeds these tables; the lists grow as cases are saved. | Not in the target contract above; add them when the contract is next reviewed. |
 | `/api/cases/:caseId/attachments` (list, upload, download, remove) | See §3.3, Case attachments (#63). | Not in the target contract above; add it when the contract is next reviewed. |
-| `POST /api/cases` | Body `{ title, content, campus?, courses?, outcomes? }`, where `campus` is text and `courses` and `outcomes` are lists of text. Creates the case, version 1 with status `draft`, and the current-version pointer in one transaction, then returns `201` with `{ id, versionId }`. In the same transaction (#77) it finds each campus, course, and outcome by name, ignoring capitals and extra spaces, creates any that do not exist, and writes one `case_use` row per course at the campus and one `case_version_outcome` row per outcome; repeats are saved once. Typed courses are stored in `course.code` with no title; typed outcomes are stored under the framework `Case outcomes`. A missing, blank, or over-300-character title returns `400`. So does a campus without a course or a course without a campus, or a blank or over-long entry; those add a `fields` list. | No creator or owner is recorded, because there is no signed-in user. Edits (`POST /api/cases/:caseId/versions`) still only carry the existing links forward and cannot change them. |
+| `POST /api/cases` | Body `{ title, content, campus?, courses?, outcomes? }`, where `campus` is text and `courses` and `outcomes` are lists of text. Creates the case, version 1 with status `draft`, and the current-version pointer in one transaction, then returns `201` with `{ id, versionId }`. In the same transaction (#77) it finds each campus, course, and outcome by name, ignoring capitals and extra spaces, creates any that do not exist, and writes one `case_use` row per course at the campus and one `case_version_outcome` row per outcome; repeats are saved once. Typed courses are stored in `course.code` with no title; typed outcomes are stored under the framework `Case outcomes`. A missing, blank, or over-300-character title returns `400`. So does a campus without a course or a course without a campus, or a blank or over-long entry; those add a `fields` list. | The provisioned instructor is recorded as case owner and version creator. Edits (`POST /api/cases/:caseId/versions`) still only carry the existing links forward and cannot change them. |
 
 Errors currently return `{ "error": "<code>" }` (for example `invalid_request`, `not_found`, `internal_error`). A `400` from `GET /api/cases` adds a `fields` list naming the bad parameters, and a `400` from `POST /api/cases` adds zod's `issues` list. That is simpler than the error envelope below; the two should be reconciled before more routes are added.
 
@@ -244,12 +244,20 @@ Conflicting version numbers or invalid workflow transitions return `409`. Search
 
 ## 6. Deployment and Operations
 
+### Checkpoint 2 evidence and outstanding agreement
+
+On 2026-12-01, Vercel reports `https://ohsu-simulation-database.vercel.app` as READY at full commit `1270eaeff07360094cf88666644e7f5f39ab5778`, deployment `dpl_2JevMLzutVPYLLJDJ64KTuaW7Jje`, Git source `main`. This establishes a hosted synthetic build, not partner approval or an authenticated end-to-end test. The project is in Kenneth's Vercel workspace; legal/account ownership, Supabase ownership and transfer arrangements remain unrecorded (risks E-2). Kenneth tracks target agreement in E-1. The walking skeleton to demonstrate is sign in → create synthetic draft → persisted search/list → open → sign out. Arrange a grader's provisioned account privately; never publish passwords.
+
+This deployment predates the checkpoint documentation/CI branch. Deploy the final graded commit and record its SHA and evidence on the submission cover. If this host is a fallback rather than the partner-agreed target, obtain and record the required partner/instruction-team agreement; a reachable URL does not establish that agreement.
+
+Use the [README preview and rollback procedure](../README.md#preview-and-rollback). An isolated hosted preview and a backup/restore rehearsal have not been evidenced; these remain risks, not completed safety checks.
+
 ### Current environments
 
 | Environment | Design |
 |---|---|
 | Local development | PostgreSQL 16.15 in Docker or a local PostgreSQL instance. `bash db/test.sh` creates a temporary database, loads the schema, runs SQL tests, and drops it. For the app, the API (`npm run dev --workspace server`, port 3000) reads `DATABASE_URL` and the Supabase Auth settings from `server/.env`, and the Vite client (`npm run dev --workspace client`) reads its Supabase settings from `client/.env` and forwards `/api` to the API. A local Supabase stack can be used for a local-only demo (see [Instructor access](instructor-access.md)). The server's database tests run when `TEST_DATABASE_URL` names a throwaway database ending in `_test`. README.md ("Run the app") has the steps. |
-| CI | GitHub Actions scans for secrets and blocked sensitive files, starts PostgreSQL 16.15, and runs database tests. The app job runs `npm ci`, lint, typecheck, test, and build across the `client` and `server` workspaces on Node 22. It does not set `TEST_DATABASE_URL`, so the server's database tests are skipped in CI. |
+| CI | GitHub Actions scans for secrets and blocked sensitive files, starts PostgreSQL 16.15, and runs database tests. The app job runs `npm ci`, lint, typecheck, test, and build across the `client` and `server` workspaces on Node 22. The app job sets `TEST_DATABASE_URL` to a disposable PostgreSQL service and runs the API integration suite. Hosted identity and object storage are not exercised by these tests. |
 | Vercel deployment | **Exists; purpose to be confirmed.** `vercel.json` deploys `client/` (Vite) and `server/` (Express) as two Vercel services and routes `/api/*` to the API. A deployment is live at ohsu-simulation-database.vercel.app. Whether it is a shared demo, a staging environment, or the start of production has not been recorded. Use synthetic data only. |
 | Staging | **Not formally defined.** Must use synthetic data, a separate identity project, and production-like database/storage controls. |
 | Production | **Pending (requirements OQ-1).** The leading option is Vercel + Supabase, but no production topology should be treated as final yet. |
