@@ -51,7 +51,27 @@ Contingency: Pause the affected work, resolve the shared contract, and pair on o
 
 Priority reason: This risk ranks second because it affects parallel development, but the team can test and reduce it through the first prototype.
 
+## R-3 — Hosted safety controls and recovery are not evidenced
+
+- Rank: 3; Category: Technical/security; Likelihood: Medium; Impact: High.
+- Owner: Kenneth Robertson (quality and deployment follow-up).
+- Status: Open, reviewed 2026-12-01. Auth tests use an identity test double; storage tests do not prove the hosted bucket configuration. Isolated previews, hosted RLS/Data API configuration, backup restoration and rollback rehearsal still need evidence. Attachments have no malware scanner, so real partner files remain blocked.
+- Mitigation: use the README preview/rollback procedure; keep all demos synthetic. Before allowing partner files, verify the private bucket, account provisioning, RLS and disabled public signup/Data API, and agree scanning and retention. Rehearse restore on disposable data before destructive migrations.
+- Trigger: a preview shares production stores, a hosted access check fails, or a release needs an untested restore. Stop rollout; repair/retest on isolated synthetic stores. Do not infer data safety from a green build.
+
+## R-4 — Unconfirmed acceptance and access may prevent useful validation
+
+- Rank: 4; Category: Business/team; Likelihood: Medium; Impact: High.
+- Owner: William Zhao (coordination proposal, confirm in PR review).
+- Status: Open. Metric targets, faculty recruitment, review policy and the Definition of Shipped lack recorded partner agreement in this repository. This is not a claim that no private agreement exists.
+- Mitigation: reconcile the private team document and request record with requirements before winter validation; obtain evaluator access without publishing credentials. Confirm one accountable coordinator with the team.
+- Trigger: no evaluator or agreed task is available at session planning. Reschedule with the partner or escalate documented attempts to the TA; do not invent participation or agreement.
+
 ## External Prerequisites
+
+### Checkpoint follow-up ownership (2026-12-01)
+
+Existing request dates and lead times below remain unknown. Proposed follow-up assignments are for review, not claims that requests have been made: Kenneth for E-1/E-2/E-3, Logan for E-4, William for E-5. Each owner must record the actual recipient, request date or agreed start-by date, expected lead time and evidence before the checkpoint is finalized. These fields cannot be completed from code history. The submission cover must name unresolved milestone items and real agreed closure dates.
 
 “Not recorded” means this register needs confirmation. It does not mean no one has acted.
 
