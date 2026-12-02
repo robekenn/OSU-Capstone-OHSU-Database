@@ -6,7 +6,18 @@ This file applies to the entire repository. It guides contributors and AI coding
 
 The project will provide a centralized system for faculty to develop, find, review, adapt, and maintain simulation-based learning experiences across OHSU campuses. It is not merely file storage. The product must support structured simulation design, quality assurance, curricular alignment, collaboration, version history, and continuous improvement.
 
-This repository is in early development. The application stack is decided and recorded in `docs/requirements.md` (Constraint C-1): PostgreSQL, Node.js + Express with TypeScript, and React + TypeScript built with Vite. Users are OHSU instructors only; student accounts and an Owner/Admin role hierarchy are non-goals. Sign-in currently uses Supabase Auth with team-provisioned instructor accounts. Hosting and production sign-in are not decided (requirements OQ-1): the leading option is Vercel for the client and API with Supabase for the database, Auth, and file storage, and whether production must use OHSU single sign-on (OIDC) is still open. Do not invent requirements or commit the team to a cloud provider, file-storage service, authentication library, or deployment model until the team and project partner have documented that decision.
+Where things live (read these instead of relying on this file for them):
+
+| Topic | Document |
+|---|---|
+| What the product must do, constraints, open questions | [docs/requirements.md](docs/requirements.md) |
+| Architecture, API, data model, deployment, rollback | [docs/design.md](docs/design.md) |
+| Setup, commands, tests, CI, preview and rollback | [README.md](README.md) |
+| Branching, pull requests, Definition of Done | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Risks and external prerequisites | [docs/risks.md](docs/risks.md) |
+| Accepted decisions | `docs/rfcs/` and `docs/adr/` |
+
+Hosting and production sign-in are not decided (requirements OQ-1). Do not invent requirements or commit the team to a cloud provider, file-storage service, authentication library, or deployment model until the team and project partner have documented that decision.
 
 ## Project outcomes
 
@@ -34,29 +45,7 @@ Use this order when requirements disagree:
 5. The current OHSU simulation design template and needs-assessment form.
 6. Existing implementation and tests.
 
-Record significant product, architecture, data, security, or workflow decisions in the repository. Use an RFC in `docs/rfcs/`, named `YYYY-MM-DD-short-name.md`, for a longer proposal that compares options and explains the recommendation. Use an ADR in `docs/adr/` for a short record of a decision the team has made. Only a record with Status "Accepted" is a decision; Draft and Proposed records are recommendations. If a needed decision has not been made, document the uncertainty and ask; do not silently choose a long-term direction.
-
-## Current team ownership
-
-Keep these role names unchanged because they are required by the capstone charter:
-
-- Project Manager: Amit Lad and William Zhao
-- AI Coordinator: Logan Moskal
-- Quality Owner: Kenneth Robertson
-
-The charter states that each concern must ultimately have exactly one named owner and that ownership rotates at least once per term. The current Project Manager entry lists two people, so the team must resolve and document the single accountable owner before the defense. Do not change role ownership in this file without team approval.
-
-## Collaboration and decisions
-
-- GitHub is the source of truth for code and repository documentation.
-- Microsoft Teams is used for shared team files.
-- The team group text is used for direct communication.
-- Decisions are made by majority vote. The current charter uses rock-paper-scissors to break a tied vote.
-- Record decisions and their rationale in the repository so an absent teammate can catch up without relying on chat history.
-- The charter's final escalation or override rule is not yet complete. Do not invent it. Add the approved rule here and to the team charter once the team decides it.
-- Raise conflict early, discuss it directly and respectfully, involve other teammates as mediators when needed, and escalate to the instructional team under the measurable time bounds the team still needs to define.
-- Tie accountability to observable work such as commits, pull requests, reviews, issue updates, meeting attendance, and completed acceptance criteria.
-- Design meetings so every member can contribute. Record notes and decisions, use turn-taking when needed, and make it easy to request accommodations or surface barriers without blame.
+Record significant product, architecture, data, security, or workflow decisions in the repository so an absent teammate can catch up without relying on chat history. Use an RFC in `docs/rfcs/`, named `YYYY-MM-DD-short-name.md`, for a longer proposal that compares options and explains the recommendation. Use an ADR in `docs/adr/` for a short record of a decision the team has made. Only a record with Status "Accepted" is a decision; Draft and Proposed records are recommendations. If a needed decision has not been made, document the uncertainty and ask; do not silently choose a long-term direction.
 
 ## Before making a change
 
@@ -109,7 +98,8 @@ Do not implement automated approvals, annual-review policy details, or notificat
 
 ## Data safety and confidentiality
 
-Use the most restrictive rule when classification is uncertain. Ask the AI Coordinator or project partner before moving material to a less restrictive tier.
+Use the most restrictive rule when classification is uncertain. Ask the project partner before moving material to a less restrictive tier.
+
 - Never read, open, or print .env files, files under secrets/, or any file matching *.key, *.pem.
 - Never write credentials, connection strings, or tokens into code, tests, logs, or commit messages; use environment variables.
 - Test and seed data must be synthetic. Never generate fixtures from or ask for real simulation records, learner names, or session recordings.
@@ -168,7 +158,7 @@ Until the hosting model and production sign-in are approved, avoid assumptions t
 - Every approved instructor has the same application access today. Do not add admin tiers, an Owner/Admin hierarchy, student accounts, or other new roles. Who may review and approve a case is undecided (requirements OQ-2), so keep reviewing and approving as separate server-side checks that those rules can attach to later.
 - Validate and normalize untrusted input on the server.
 - Use parameterized database access. Never build queries by concatenating user input.
-- Protect uploaded content by validating type and size, generating safe storage names, and preventing executable uploads.
+- Protect uploaded content by validating type and size, generating safe storage names, and preventing executable uploads. Real partner files must not be uploaded until a malware scanner is approved and in place (design.md, §3.3).
 - Treat exports, search results, audit history, and attachments as authorization-sensitive.
 - Keep secrets in approved secret-management or environment facilities and provide only a sanitized example configuration.
 - Review dependencies and avoid adding a package when the platform or existing dependency already solves the problem safely.
@@ -196,31 +186,9 @@ Until the hosting model and production sign-in are approved, avoid assumptions t
 
 ## Implementation standards
 
-### Repository structure
+The repository layout, commands, and CI are documented in README.md ("Run the app", "App checks", "Repository layout", "Continuous integration"). Run the README's lint, typecheck, test, and build commands before requesting review.
 
-- `client/`: React + TypeScript web client, built with Vite and routed with React Router. Signs instructors in with Supabase Auth (`client/src/auth/`) and calls the API through `/api` with the bearer token; the Vite dev server forwards `/api` to `http://localhost:3000`. Styling is plain CSS: every color is a token in `client/src/index.css` (light and dark), and `client/tests/theme.test.ts` fails on a color value used anywhere else or on text/border contrast below WCAG 2.1 AA. Tests are in `client/tests/`.
-- `server/`: Node.js + Express + TypeScript API. Verifies the Supabase Auth token and requires a provisioned instructor on every route except `/api/health` (`server/src/auth.ts`). Validates request bodies with zod and talks to PostgreSQL through `pg` with parameterized queries. `server/.env.example` lists the settings it reads. Tests are in `server/tests/` (vitest and supertest).
-- `db/`: `schema.sql` (the full schema for a new database), its SQL tests, and `migrations/` for bringing an existing database up to date.
-- `vercel.json`: deploys `client/` and `server/` as two Vercel services and routes `/api/*` to the API. Hosting is not final (see the scope section above).
-- The root `package.json` is an npm workspaces file. Scripts run from the root apply to both `client/` and `server/`.
-
-### Commands
-
-Run these from the repository root. README.md ("Run the app") has the full local setup.
-
-| Purpose | Command |
-|---|---|
-| Install dependencies | `npm ci` (Node 22.12 or newer) |
-| Lint (oxlint) | `npm run lint` |
-| Type check | `npm run typecheck` |
-| Tests | `npm test` (client: Node test runner via tsx; server: vitest) |
-| Server database tests | `TEST_DATABASE_URL=postgres://…/ohsu_sim_server_test npm test --workspace server` (skipped without the variable; wipes that database, whose name must end in `_test`) |
-| Build | `npm run build` |
-| Schema tests | `bash db/test.sh` (needs PostgreSQL; set the `PG*` variables) |
-| Start the API | `npm run dev --workspace server` (reads `server/.env`) |
-| Start the client | `npm run dev --workspace client` |
-
-Not set up yet: a formatter, a migration runner, and seed data. When you change `db/schema.sql`, also add a numbered file in `db/migrations/` if existing databases need the change; migrations are applied by hand with `psql`. CI sets `TEST_DATABASE_URL` to a disposable PostgreSQL service, so API database tests run on every PR. Run them locally too when changing server routes or queries. Say so in the pull request rather than claiming checks ran that didn't.
+When you change `db/schema.sql`, also add a numbered file in `db/migrations/` if existing databases need the change. Say in the pull request which checks you ran, and do not claim checks ran that didn't.
 
 For all code:
 
@@ -250,15 +218,7 @@ At minimum, test applicable cases for:
 - File upload and export boundaries.
 - Keyboard and accessible-name behavior for critical flows.
 
-Before requesting review, run the documented formatter, linter, type checks, tests, migrations, and build. If a command does not exist yet, say so in the pull request rather than claiming validation occurred. The Quality Owner has final responsibility for maintaining this section and the project quality gate.
-
-### Continuous integration
-
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`:
-
-- **Secrets and sensitive files:** fails if `.env` files, `secrets/`, `*.pem` or `*.key` are tracked, and scans the full Git history with gitleaks.
-- **Database schema and tests:** starts Postgres 16.15, loads `db/schema.sql` into an empty database, and runs every `db/tests/test_*.sql` file. Run the same check locally with `bash db/test.sh` (set `PGHOST`, `PGUSER` and so on to point at your Postgres). When you change `db/schema.sql`, add or update a test in `db/tests/` that would fail if the change were reverted. Test data must be synthetic.
-- **App lint, test, build:** on Node 22, runs `npm ci` and then the root `lint`, `typecheck`, `test` and `build` scripts, which run in both the `client` and `server` workspaces.
+Before requesting review, run the documented formatter, linter, type checks, tests, migrations, and build. If a command does not exist yet, say so in the pull request rather than claiming validation occurred.
 
 ## Git and review practices
 
@@ -280,7 +240,5 @@ Update this file as decisions become known. The next important additions are:
 - Final peer-review and approval workflow.
 - Annual-review ownership, timing, reminders, and escalation.
 - Data-retention, backup, recovery, and deletion rules.
-- Supported attachment formats and storage policy.
-- Final team escalation rule, inclusion norms, measurable accountability triggers, and single Project Manager owner.
 
 Keep unknowns visible. A short, accurate TODO is better than a confident but unsupported rule.
