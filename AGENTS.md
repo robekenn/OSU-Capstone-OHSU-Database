@@ -214,7 +214,7 @@ Run these from the repository root. README.md ("Run the app") has the full local
 | Lint (oxlint) | `npm run lint` |
 | Type check | `npm run typecheck` |
 | Tests | `npm test` (client: Node test runner via tsx; server: vitest) |
-| Server database tests | `TEST_DATABASE_URL=postgres://…/ohsu_sim_server_test npm test --workspace server` (skipped without the variable; wipes that database, whose name must end in `_test`) |
+| Server database tests | `TEST_DATABASE_URL=postgres://…/ohsu_sim_server_test npm test --workspace server` (skipped without the variable; wipes that database, whose name must end in `_test`; `server/vitest.config.ts` runs test files one at a time so they don't wipe each other's data) |
 | Build | `npm run build` |
 | Schema tests | `bash db/test.sh` (needs PostgreSQL; set the `PG*` variables) |
 | Start the API | `npm run dev --workspace server` (reads `server/.env`) |

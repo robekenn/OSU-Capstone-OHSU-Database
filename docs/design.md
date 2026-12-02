@@ -65,7 +65,7 @@ flowchart TB
 
 | Container | Responsibility | Current state |
 |---|---|---|
-| Web client | Accessible user interface, form validation, search, review workflow, and import/export actions | **Partly implemented.** `client/` is a Vite + React + TypeScript app with React Router. A shared layout (`components/Layout.tsx`) provides the header navigation and skip link. It has a New case form (`/new`) and a Cases list (`/cases`) with text search, course/campus/outcome filters kept in the page URL, and loading, error, and empty states. Review, import, and export screens are planned. The front-end RFC metadata is still Draft. |
+| Web client | Accessible user interface, form validation, search, review workflow, and import/export actions | **Partly implemented.** `client/` is a Vite + React + TypeScript app with React Router. A shared layout (`components/Layout.tsx`) provides the header navigation and skip link. It has a New case form (`/new`) and a Cases list (`/cases`) with text search, course/campus/outcome filters kept in the page URL, and loading, error, and empty states. The case detail page has Download Word and Download PDF buttons for the version shown (#58). Review and import screens are planned. The front-end RFC metadata is still Draft. |
 | API | Authentication, authorization, business rules, transactions, document processing, and all database/file access | **Partly implemented.** `server/` is an Express + TypeScript app with zod input validation and parameterized `pg` queries. Case, lookup, and profile routes require a verified and provisioned instructor; the health check stays public. |
 | PostgreSQL | Durable case, version, taxonomy, usage, outcome, and review data | **Implemented.** Schema and database tests run against PostgreSQL 16.15 in CI. |
 | Object storage | Private original uploads and generated export artifacts; database stores metadata and object keys | **Interim.** Case attachments (#63) use a private Supabase Storage bucket behind a replaceable interface (§3.3). The S3 RFC is still Proposed, and production storage and retention are unresolved. |
@@ -104,6 +104,7 @@ The following endpoints are the baseline implementation contract. Before client 
 | `GET /api/cases/:caseId` | See "Initial current-version detail view" below. | No history, mappings, or review summary. |
 | `GET /api/courses`, `GET /api/campuses`, `GET /api/outcomes` | Return the campuses, courses, and outcomes that at least one case uses (an outcome only if a case's current version maps to it), sorted, for the Cases page's filter dropdowns (#77). Nobody seeds these tables; the lists grow as cases are saved. | Not in the target contract above; add them when the contract is next reviewed. |
 | `/api/cases/:caseId/attachments` (list, upload, download, remove) | See §3.3, Case attachments (#63). | Not in the target contract above; add it when the contract is next reviewed. |
+| `GET /api/case-versions/:versionId/export?format=docx\|pdf` | See "Export a case version (#58)" below. | Matches the target contract. Files are built per request and never stored. |
 | `POST /api/cases` | Body `{ title, content, campus?, courses?, outcomes? }`, where `campus` is text and `courses` and `outcomes` are lists of text. Creates the case, version 1 with status `draft`, and the current-version pointer in one transaction, then returns `201` with `{ id, versionId }`. In the same transaction (#77) it finds each campus, course, and outcome by name, ignoring capitals and extra spaces, creates any that do not exist, and writes one `case_use` row per course at the campus and one `case_version_outcome` row per outcome; repeats are saved once. Typed courses are stored in `course.code` with no title; typed outcomes are stored under the framework `Case outcomes`. A missing, blank, or over-300-character title returns `400`. So does a campus without a course or a course without a campus, or a blank or over-long entry; those add a `fields` list. | The provisioned instructor is recorded as case owner and version creator. Edits (`POST /api/cases/:caseId/versions`) still only carry the existing links forward and cannot change them. |
 
 Errors currently return `{ "error": "<code>" }` (for example `invalid_request`, `not_found`, `internal_error`). A `400` from `GET /api/cases` adds a `fields` list naming the bad parameters, and a `400` from `POST /api/cases` adds zod's `issues` list. That is simpler than the error envelope below; the two should be reconciled before more routes are added.
@@ -152,6 +153,35 @@ Stale edits or attachment changes return `409`.
 restore archived cases. Use `GET /api/cases?archived=1` to find archived cases.
 They remain readable with their files. Apply `db/migrations/004_case_archive.sql`
 before deploying against an existing database.
+
+### Export a case version (#58)
+
+`GET /api/case-versions/:versionId/export?format=docx|pdf` downloads one exact
+version, current or older, as a Word or PDF file (FR-9). It returns the file with
+`Content-Disposition: attachment` and an ASCII name built from the title, such as
+`synthetic-case-v3.docx`. A malformed id or format returns `400` with `fields`, a
+missing version returns `404`, and a rendering failure returns `500 export_failed`.
+The route only reads, so a failed export never changes the case. Files are built
+per request and never stored.
+
+The file starts with the case title, version number, status, the version's saved
+date and the export date, both in Pacific time. Then come every template section
+and field, in template order with the detail page's labels. Unlike the detail
+page, blank fields are printed blank (write-in lines, empty checkboxes, three empty
+table rows) so the copy can be filled in by hand. Saved fields the template no
+longer has appear under "Additional content" in their section. Whole sections it
+no longer has appear in an "Additional content" section at the end.
+
+`server/src/export/` builds one outline (`exportModel.ts`) and draws it with
+`docx` (Word) and `pdfmake` (PDF). The server keeps its own copy of
+`caseTemplate.ts`, because the backend is deployed from `server/` alone, and a
+test fails if the copies differ. Change both together. The PDF uses the built-in
+Helvetica font, which only covers Western European characters, so other characters
+are spelled out or replaced and the PDF says so. The Word file keeps everything.
+The PDF is untagged, so the Word file is the accessible download. An older version
+is exported under the case's current title, because versions don't store their
+own. The library choice and its limits are in
+[the export RFC](rfcs/2026-12-01-case-export-libraries.md) (Proposed).
 
 ### Role details in new drafts (#44)
 

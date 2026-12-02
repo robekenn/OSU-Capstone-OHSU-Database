@@ -1,4 +1,6 @@
 // The case form is built from this file. To add, rename, or reorder a field, edit it here.
+// Also make the same change in server/src/export/caseTemplate.ts, which Word and PDF
+// exports use (#58); a server test fails while the two differ.
 // Names come from the OHSU Simulation Design Template (structure only, no case content).
 
 export type Column = { key: string; label: string; multiline?: boolean }
