@@ -7,25 +7,32 @@ Faculty at the OHSU School of Nursing run simulation cases across multiple campu
 
 ### Current implementation (2026-12-01)
 
-FR-1, FR-2, FR-3 and FR-6 have API implementations. FR-4 is partial: list responses lack campus display. FR-5 is partial: creation accepts outcome links, but there is no standalone mapping editor. FR-7, FR-8 and FR-9 are planned; review tables and attachments are not a review workflow or document conversion.
+**Done** means built and covered by the named test. **Partial** means part of it works and the gap is stated. **Not started** means no application code exists. All tests below run in CI. Hosted Auth and Storage configuration and hosted performance still need separate evidence.
 
-| Scope | Regression evidence |
-|---|---|
-| FR-1 | `server/tests/instructor-access.test.ts`: public health, protected routes, fail-closed identity checks and 401/403 |
-| FR-2, FR-5 | `server/tests/case-create.test.ts`, `server/tests/case-filters.test.ts`: draft transaction, typed links, deduplication, rollback |
-| FR-3 | `server/tests/case-filters.test.ts`: preservation of old data/links, stale edit rejection and pointer-update rollback |
-| FR-4, FR-6 | `client/tests/cases.test.tsx`, `client/tests/case-filters.test.tsx`, `server/tests/case-filters.test.ts` |
-| Archive/restore | `server/tests/case-filters.test.ts`: active drafts can be hidden/restored without losing versions; non-draft changes rejected |
-| Attachments | `server/tests/attachments.test.ts`, `db/tests/test_case_files.sql`: version links and upload boundaries; storage uses test doubles, not malware scanning |
+| Requirement | Status | Evidence |
+|---|---|---|
+| FR-1 Instructor sign-in | Done | `server/tests/instructor-access.test.ts`: public health, protected routes, fail-closed identity checks, 401/403 |
+| FR-2 Create a draft | Done | `server/tests/case-create.test.ts`, `db/tests/test_cases_and_versions.sql`: draft transaction, typed links, deduplication, rollback |
+| FR-3 Edit as new version | Done | `server/tests/case-filters.test.ts`: old data and links preserved, stale edit rejected, pointer-update rollback |
+| FR-4 Case list | Partial | `client/tests/cases.test.tsx`, `server/tests/case-filters.test.ts`. Campus is a filter but not a list column, and there is no pagination |
+| FR-5 Outcome mapping | Partial | `db/tests/test_outcome_mapping.sql`, `server/tests/case-filters.test.ts`. Outcomes can be typed at creation and carry forward; there is no editor to change them later |
+| FR-6 Filters | Done | `server/tests/case-filters.test.ts`, `client/tests/case-filters.test.tsx`, `db/tests/test_filters.sql` |
+| FR-7 Submit and review | Partial | `db/tests/test_reviews_users_tags.sql`. The database stores reviews; there is no API route or screen |
+| FR-8 Word import | Not started | None |
+| FR-9 Export | Not started | None |
+| FR-10 Attachments | Partial | `server/tests/attachments.test.ts`, `server/tests/attachment-rules.test.ts`, `server/tests/attachment-storage.test.ts`, `client/tests/attachments.test.tsx`, `db/tests/test_case_files.sql` |
+| FR-11 Archive and restore | Done | `server/tests/case-filters.test.ts`, `client/tests/case-detail.test.tsx` |
+| FR-12 Read a case | Done | `server/tests/case-detail.test.ts`, `client/tests/case-detail.test.tsx`, `client/tests/case-sections.test.tsx` |
 
-These tests run in CI; hosted Auth/Storage configuration and performance still require separate evidence.
+Review tables and attachments are not a review workflow or document conversion.
+
 FR-1: Only team-provisioned OHSU instructor accounts can sign in. There is no self-service signup or Owner/Admin hierarchy; every approved instructor has the same application access. Acceptance: a missing or invalid token gets 401 on protected API routes; an authenticated but unapproved identity gets 403. The health check remains public and contains no application data.
 
-FR-2: An author creates a case with a title and template content, saved as a draft. Acceptance: A missing title returns 400 and writes nothing; success writes one case row and one version row in a single transaction.
+FR-2: An author creates a case with a title and template content, saved as a draft. The author can also name a campus, courses and outcomes, which are linked to the case. Acceptance: A missing title returns 400 and writes nothing; success writes one case row and one version row in a single transaction. A campus without a course, or a course without a campus, returns 400 and writes nothing.
 
-FR-3: Every edit creates a new version; old versions are never changed. Acceptance: After one edit, the case has exactly one more version, and the old version's content is unchanged.
+FR-3: Every edit creates a new version; old versions are never changed. Acceptance: After one edit, the case has exactly one more version, and the old version's content is unchanged. An edit based on a version that is no longer current returns 409, and only drafts can be edited.
 
-FR-4: A user sees a list of cases with title, status, campus, and last-updated date. Acceptance: A newly saved case appears in the list, and an empty list shows a message.
+FR-4: A user sees a list of cases with title, status, and last-updated date, and can narrow it with the filters in FR-6. Acceptance: A newly saved case appears in the list, and an empty list shows a message.
 
 FR-5: An author maps a case version to learning outcomes. Acceptance: Mapping a nonexistent outcome fails, and mapping the same outcomes twice does not create a duplicate.
 
@@ -37,21 +44,42 @@ FR-8: An author imports a Word document into a new draft. Acceptance: both OHSU 
 
 FR-9: A user exports a case to PDF or Word. Acceptance: the export contains every template section in the original order.
 
+FR-10: An author attaches files to the current draft version of a case, and any instructor can download the files of any version. Acceptance: only PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), PNG and JPEG files of at most 25 MB are accepted. A file whose contents do not match its type, a macro-enabled Office file, or a corrupted upload (checksum mismatch) is refused and nothing is stored. Only a draft that is the current version can gain or lose files. Removing a file unlinks it from the current version only; older versions still list and download it.
+
+FR-11: An author archives a draft case and restores an archived case. Acceptance: an archived case no longer appears in the default list, still opens with its versions and files, and reappears after restoring. A case that is not a draft cannot be archived.
+
+FR-12: A user opens a case to read its current version in the template's section order, including any saved content outside the current template. Acceptance: nothing saved is hidden or rewritten; a missing case returns 404 and a malformed id returns 400.
+
 ## Non-functional Requirements
 NFR-1: The case list and search return in under 10 seconds with 100 cases.
+Status: tested in CI against a disposable database (`server/tests/case-filters.test.ts`); not measured on the hosted deployment.
 
 NFR-2: schema.sql runs without errors on an empty PostgreSQL database.
+Status: Done. CI job "Database schema and tests" runs `db/test.sh` on every pull request.
 
 NFR-3: Saving a case takes under 10 seconds. It will be measured on the templates.
+Status: Not measured.
+
+NFR-4: Every page meets WCAG 2.1 AA for text and border contrast in light and dark themes, can be used by keyboard, and does not use color alone to show state.
+Status: Partial. Contrast is enforced in CI by `client/tests/theme.test.ts`; keyboard use and non-color state are not yet tested automatically.
+
+NFR-5: The repository and every demo, fixture and test use synthetic data only. Acceptance: CI fails if a `.env` file, key or `secrets/` file is tracked, or if a secret appears anywhere in the Git history.
+Status: Done. CI job "Secrets and sensitive files".
 
 ## Constraints
-C-1: PostgreSQL, Node.js + Express (TypeScript), React + TypeScript.
+These are limits the team did not choose. Technology the team chose is recorded in `docs/rfcs/` and `docs/adr/`, not here.
 
-C-2: Supabase Auth provides sign-in today, with team-provisioned instructor accounts. Whether production sign-in stays on Supabase Auth or moves to OHSU single sign-on (OIDC) is open (OQ-1).
+C-1: No real patient, learner, faculty or standardized-patient data may be stored, committed or shared with AI tools. Partner sample cases are fictional.
 
-C-3: No real patient data.
+C-2: Production hosting and sign-in must be acceptable to OHSU IT. Until that is decided, the app runs on a Vercel + Supabase deployment with synthetic data only, and OHSU single sign-on (OIDC) may be required later (OQ-1). The team cannot self-approve this.
 
-C-4: Instructor-only use and no public signup are scope constraints. Partner documents, credentials and identifying data cannot be published as fixtures. Hosting, production identity, licensing and permitted template use require partner/IT decisions the team cannot self-approve.
+C-3: The repository is public. Partner-owned documents, OHSU internal hostnames, credentials and production data cannot be committed. No license has been chosen, so no reuse rights are granted yet.
+
+C-4: Use of the partner's templates and any real case content requires partner permission, which is not yet recorded (risks E-4). The team cannot self-approve it.
+
+C-5: The free tiers of the current hosts limit uploads. Vercel request bodies are too small for case files, so file bytes go directly to storage with signed links, and Supabase caps files at 50 MB (the app allows 25 MB).
+
+C-6: Only OHSU instructors use the app, and there is no public signup. Accounts are provisioned by the team outside the app.
 
 ## Success Metrics
 These existing targets are proposed, not recorded partner commitments or measured results. Confirm them before collection; record any later change rather than selecting targets to fit results.
