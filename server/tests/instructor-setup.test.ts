@@ -29,7 +29,7 @@ test('an unapproved identity cannot invite others', async () => {
   expect(remote).toHaveBeenCalledTimes(1)
 })
 test('approved instructor reserves an invited-only row and sends a fixed-origin email link', async () => {
-  verified(); remote.mockResolvedValueOnce(Response.json({ id, email }))
+  verified(); remote.mockResolvedValueOnce(Response.json({ user: { id, email } }))
   query.mockResolvedValueOnce({ rows: [{ id: 1 }] }).mockResolvedValueOnce({ rows: [{ id: 2 }] }).mockResolvedValueOnce({ rows: [] })
   expect((await invite()).status).toBe(201)
   const [url, options] = remote.mock.calls[1]

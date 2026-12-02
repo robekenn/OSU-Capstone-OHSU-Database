@@ -37,7 +37,9 @@ export function instructorsRouter() {
           signal: AbortSignal.timeout(10000), redirect: 'error',
         })
         if (!response.ok) throw new Error('Invitation failed')
-        const user = invitedUser.parse(await response.json())
+        const payload: unknown = await response.json()
+        const wrapped = z.object({ user: invitedUser }).safeParse(payload)
+        const user = wrapped.success ? wrapped.data.user : invitedUser.parse(payload)
         if (user.email.toLowerCase() !== email) throw new Error('Identity mismatch')
         await pool.query("UPDATE app_user SET oidc_subject = $1 WHERE id = $2 AND role = 'invited'", [user.id, id])
         res.status(201).json({ status: 'invited' })
