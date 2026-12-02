@@ -4,6 +4,8 @@
 Faculty at the OHSU School of Nursing run simulation cases across multiple campuses. Each case is a long document. There is no central place to store them, so faculty cannot easily find a case by course, campus, or learning outcome, tell which copy is current, or reuse a case at another campus.
 
 ## Functional Requirements
+
+FR-10 (#82): An approved instructor may invite another authorized instructor by email. The invitee verifies mailbox ownership through Supabase's email link, enters name/password at `/setup-account`, then returns to sign-in. Acceptance: unapproved senders cannot invite; pending identities cannot access cases; only a confirmed Auth identity matching a pending UID and email may activate; duplicate and failed invitations never overwrite existing access. See `server/tests/instructor-setup.test.ts`. This supersedes the outside-the-app-only account provisioning non-goal for invitations and initial setup only, not general account administration or open signup.
 FR-1: Only team-provisioned OHSU instructor accounts can sign in. There is no self-service signup or Owner/Admin hierarchy; every approved instructor has the same application access. Acceptance: a missing or invalid token gets 401 on protected API routes; an authenticated but unapproved identity gets 403. The health check remains public and contains no application data.
 
 FR-2: An author creates a case with a title and template content, saved as a draft. Acceptance: A missing title returns 400 and writes nothing; success writes one case row and one version row in a single transaction.

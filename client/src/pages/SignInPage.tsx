@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { localDemo, supabase } from '../auth/supabase'
+import { Link } from 'react-router-dom'
 
 export default function SignInPage() {
   const [busy, setBusy] = useState(false)
@@ -66,6 +67,7 @@ export default function SignInPage() {
             {!supabase && <p className="error" role="alert">Sign-in hasn’t been configured for this environment.</p>}
             <button type="submit" disabled={busy || !supabase}>{busy ? 'Signing in…' : 'Sign in'}</button>
           </form>
+          <p className="sign-in-help">Invited by an instructor? <Link to="/setup-account">Set up account</Link>.</p>
           <p className="sign-in-help">Need access or a password reset? Contact your simulation program coordinator.</p>
         </section>
       </div>

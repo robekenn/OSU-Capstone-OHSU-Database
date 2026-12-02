@@ -1,5 +1,7 @@
 # Instructor access
 
+For the invitation-only onboarding added by #82, see [Instructor setup](instructor-setup.md). The manual provisioning and revocation procedures below remain coordinator recovery/bootstrap procedures; public signup stays off.
+
 Only OHSU instructors explicitly provisioned by the team can use the app. All
 approved accounts have the same application access; there is no Owner/Admin
 hierarchy, signup route, or first-user promotion. The app still records who

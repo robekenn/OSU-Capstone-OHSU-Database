@@ -9,6 +9,7 @@ import EditCasePage from './pages/EditCasePage'
 import NewCasePage from './pages/NewCasePage'
 import NotFoundPage from './pages/NotFoundPage'
 import SignInPage from './pages/SignInPage'
+import InstructorSetupPage, { AddInstructorPage } from './pages/InstructorSetupPage'
 // Imported here, not inside CasesPage.tsx, because the client tests load
 // CasesPage.tsx directly in Node, which can't import a .css file.
 import './pages/CasesPage.css'
@@ -80,6 +81,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="setup-account" element={<InstructorSetupPage />} />
         <Route element={<InstructorRoutes />}>
           <Route path="login" element={null} />
           {/* replace, so Back from /cases doesn't land on / and bounce forward again */}
@@ -88,6 +90,7 @@ export default function App() {
           <Route path="cases/:caseId" element={<CaseDetailPage />} />
           <Route path="cases/:caseId/edit" element={<EditCasePage />} />
           <Route path="new" element={<NewCasePage />} />
+          <Route path="instructors/new" element={<AddInstructorPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

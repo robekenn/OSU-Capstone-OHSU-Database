@@ -10,6 +10,8 @@ This repository is in early development. The application stack is decided and re
 
 ## Project outcomes
 
+Issue #82 updates the provisioning scope: approved instructors may invite another instructor through the app, and verified invitees may complete initial setup. This is not public signup or a new role hierarchy. See `docs/instructor-setup.md` for the pending enrollment state, server-only Auth credentials, fixed redirects and fail-closed recovery. Earlier references to no in-app account management do not prohibit this narrowly scoped flow. Never authorize a user by an unverified email or user-editable metadata.
+
 Changes should advance one or more of these outcomes:
 
 - Create and maintain simulation cases using a standardized template.

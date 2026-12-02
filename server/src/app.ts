@@ -3,6 +3,7 @@ import { requireInstructor } from './auth.js'
 import { attachmentsRouter } from './routes/attachments.js'
 import { casesRouter } from './routes/cases.js'
 import { lookupsRouter } from './routes/lookups.js'
+import { instructorsRouter } from './routes/instructors.js'
 
 export function createApp() {
   const app = express()
@@ -13,6 +14,7 @@ export function createApp() {
     res.json({ status: 'ok' })
   })
 
+  app.use('/api', instructorsRouter())
   app.use('/api', requireInstructor)
   app.get('/api/auth/me', (_req, res) => {
     res.json({ id: res.locals.instructorId })

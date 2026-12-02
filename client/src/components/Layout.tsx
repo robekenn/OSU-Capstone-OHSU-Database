@@ -35,6 +35,7 @@ export default function Layout({ children, onSignOut, signOutError }: {
             <li>
               <NavLink to="/cases">Cases</NavLink>
             </li>
+            <li><NavLink to="/instructors/new">Add instructor</NavLink></li>
             <li><button type="button" onClick={() => void onSignOut()}>Sign out</button></li>
           </ul>
         </nav>
