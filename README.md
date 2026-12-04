@@ -100,6 +100,8 @@ Use only synthetic data in any database you create. See [Data safety](#data-safe
 
 ## Run the app
 
+Issue #82 adds invitation-only enrollment: approved instructors use **Add instructor**; recipients verify their emailed link and choose name/password at **Set up account**. Configure server-only `APP_ORIGIN` and Auth invitation credentials and the Supabase redirect allowlist as described in [Instructor setup](docs/instructor-setup.md). Public signup remains disabled. No existing accounts or hosted settings are changed automatically.
+
 The app is two npm workspaces: the API in `server/` (port 3000) and the web client in `client/` (Vite). The client forwards `/api` requests to the API, so open the client's URL in the browser.
 
 ### 1. Start a database with the schema loaded

@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Update (#82): the outside-the-app-only provisioning restriction below is superseded for instructor-sent invitations and verified initial account setup. The one instructor access tier and server-side explicit UID approval remain. See [Instructor setup](../instructor-setup.md). This update records the user-requested development scope; it is not OHSU approval of production hosting or identity policy.
+
 The development app is for authorized OHSU instructors, not public
 registration. Replace the earlier signup and Owner/Admin proposal with one
 application access tier. The team provisions identities in Supabase Auth and

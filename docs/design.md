@@ -75,6 +75,10 @@ The system begins as a modular monolith: one web client, one API deployment, one
 
 ## 3. Interfaces and Contracts
 
+### Instructor invitations (#82)
+
+`POST /api/instructors` requires an existing approved instructor and `{ email }`. It reserves a non-authorized `app_user` with role `invited`, sends an Auth invitation to a fixed configured `/setup-account` URL, and binds the returned UID. `POST /api/auth/setup` is outside the instructor-only gate but requires server-verified Supabase identity, confirmed email and a matching pending row. It accepts `{ name, password }`, updates the caller's Auth password and then atomically changes the pending row to the existing instructor role. The browser signs out after success. No role is read from user metadata and passwords are not persisted in PostgreSQL. Public setup never offers an email lookup API. See [setup and failure recovery](instructor-setup.md); invitation mail/Auth and PostgreSQL are not one transaction. Other case/data routes retain their instructor gate.
+
 ### 3.1 HTTP API
 
 The API contract is REST-style JSON under `/api`. Except for the health endpoint (and any login or callback endpoints a future identity flow needs), every route must reject an unauthenticated request with `401`. Authorization is enforced in the API, not by hiding controls in the browser.

@@ -5,9 +5,11 @@ Faculty at the OHSU School of Nursing run simulation cases across multiple campu
 
 ## Functional Requirements
 
-### Current implementation (2026-12-01)
+FR-10 (#82): An approved instructor may invite another authorized instructor by email. The invitee verifies mailbox ownership through Supabase's email link, enters name/password at `/setup-account`, then returns to sign-in. Acceptance: unapproved senders cannot invite; pending identities cannot access cases; only a confirmed Auth identity matching a pending UID and email may activate; duplicate and failed invitations never overwrite existing access. See `server/tests/instructor-setup.test.ts`. This supersedes the outside-the-app-only account provisioning non-goal for invitations and initial setup only, not general account administration or open signup.
 
-FR-1, FR-2, FR-3 and FR-6 have API implementations. FR-4 is partial: list responses lack campus display. FR-5 is partial: creation accepts outcome links, but there is no standalone mapping editor. FR-7, FR-8 and FR-9 are planned; review tables and attachments are not a review workflow or document conversion.
+### Current implementation (2026-12-04)
+
+FR-1, FR-2, FR-3, FR-6, FR-9 and FR-10 have API implementations. FR-4 is partial: list responses lack campus display. FR-5 is partial: creation accepts outcome links, but there is no standalone mapping editor. FR-7 and FR-8 remain planned; review tables and attachments are not a review workflow or Word import. FR-9 now exports saved versions to PDF and Word; it does not import documents.
 
 | Scope | Regression evidence |
 |---|---|
@@ -17,6 +19,8 @@ FR-1, FR-2, FR-3 and FR-6 have API implementations. FR-4 is partial: list respon
 | FR-4, FR-6 | `client/tests/cases.test.tsx`, `client/tests/case-filters.test.tsx`, `server/tests/case-filters.test.ts` |
 | Archive/restore | `server/tests/case-filters.test.ts`: active drafts can be hidden/restored without losing versions; non-draft changes rejected |
 | Attachments | `server/tests/attachments.test.ts`, `db/tests/test_case_files.sql`: version links and upload boundaries; storage uses test doubles, not malware scanning |
+| FR-9 | `server/tests/case-export.test.ts`, `server/tests/case-export-db.test.ts`, `client/tests/case-export.test.tsx`: authenticated saved-version PDF/Word export |
+| FR-10 | `server/tests/instructor-setup.test.ts`, `client/tests/instructor-setup.test.tsx`: invitation-only onboarding and verified activation |
 
 These tests run in CI; hosted Auth/Storage configuration and performance still require separate evidence.
 FR-1: Only team-provisioned OHSU instructor accounts can sign in. There is no self-service signup or Owner/Admin hierarchy; every approved instructor has the same application access. Acceptance: a missing or invalid token gets 401 on protected API routes; an authenticated but unapproved identity gets 403. The health check remains public and contains no application data.
@@ -74,7 +78,7 @@ No measurements or analytics pipeline are claimed. NFR-1 and NFR-3 require a doc
 - AI-generated cases or AI-assisted entry.
 - Migrating every case in history.
 - Student or learner accounts, and any student-facing use of the app. Users are OHSU instructors only.
-- An Owner/Admin role hierarchy or in-app account management. Instructors are provisioned outside the app (see [Instructor access](instructor-access.md)).
+- An Owner/Admin role hierarchy or general in-app account management. Instructor invitations and verified initial setup are the narrow exception under FR-10 (see [Instructor setup](instructor-setup.md)); manual provisioning remains available to the coordinator.
 
 ## Open Questions
 OQ-1: Where will the app be hosted, and how will production sign-in work? The leading option is Vercel for the web client and Express API, with Supabase for the PostgreSQL database, Auth, and file storage. It is not final, and there is no accepted RFC for it. Still open: whether OHSU IT accepts this setup, and whether production sign-in must use OHSU single sign-on (OIDC). Owner: Kenneth.
