@@ -11,6 +11,7 @@ Early development. The repository currently contains:
 - A React + TypeScript web client (`client/`) with an instructor sign-in page (`/login`), a New case form split into sections (`/new`), a Cases list (`/cases`) with text search and course, campus and outcome filters, and a case details page (`/cases/:caseId`)
 - A Node.js + Express + TypeScript API (`server/`) with `GET /api/health`, `GET /api/auth/me`, `GET /api/cases` (search and filters), `GET /api/cases/:caseId`, `POST /api/cases`, and the `GET /api/courses`, `/api/campuses` and `/api/outcomes` lists behind the filter dropdowns. Every route except the health check requires a signed-in, provisioned instructor
 - A Vercel configuration (`vercel.json`) that deploys the client and the API
+- Draft editing with optimistic concurrency, reversible case archiving, typed campus/course/outcome links, and version-linked attachments (private storage configuration required)
 - Requirements and recorded design decisions (`docs/`)
 
 The stack is PostgreSQL, Node.js + Express (TypeScript) and React + TypeScript. Sign-in uses Supabase Auth with team-provisioned instructor accounts. There is no public signup, in-app account management or role hierarchy, and the app is for instructors only. Hosting and production sign-in are not final: the leading option is Vercel + Supabase, and whether OHSU single sign-on is required is still open (see [requirements](docs/requirements.md), OQ-1).
@@ -64,11 +65,12 @@ PGHOST=localhost PGUSER=postgres bash db/test.sh
 NOTICE:  database "ohsu_sim_test" does not exist, skipping
 Loading schema.sql into empty database ohsu_sim_test
 PASS  test_cases_and_versions.sql
+PASS  test_case_files.sql
 PASS  test_filters.sql
 PASS  test_outcome_mapping.sql
 PASS  test_private_tables.sql
 PASS  test_reviews_users_tags.sql
-5 passed, 0 failed
+6 passed, 0 failed
 ```
 
 The `NOTICE` line is normal. The script creates a temporary database named `ohsu_sim_test`, loads the schema, runs the tests and drops the database when it finishes.
@@ -158,7 +160,20 @@ createdb ohsu_sim_server_test   # or: docker exec ohsu-pg-app createdb -U postgr
 TEST_DATABASE_URL=postgres://postgres@localhost:5432/ohsu_sim_server_test npm test --workspace server
 ```
 
-Never point `TEST_DATABASE_URL` at a database whose data you want to keep. CI doesn't set it yet, so these tests only run when you run them locally.
+Never point `TEST_DATABASE_URL` at a database whose data you want to keep. CI sets it to a disposable PostgreSQL service, so these API integration tests run on every PR as well as the independent SQL tests. Identity-provider and storage tests use test doubles; hosted configuration still needs a synthetic smoke test.
+
+Existing databases must apply the numbered migrations in order, only once: `002_restrict_app_tables.sql`, `003_case_attachments.sql`, then `004_case_archive.sql`. A fresh database loaded from the current schema already contains these changes; do not replay migrations on it. Do not reload the schema into a shared database.
+
+## Preview and rollback
+
+Procedure recorded 2026-12-01; hosted isolation and a rollback rehearsal remain to be evidenced (see [risks](docs/risks.md), R-3).
+
+1. Run lint, typecheck, SQL/API tests and build. Review the PR with a teammate, especially authentication, migrations, storage or routing changes.
+2. Use a branch preview only after confirming its environment points to a separate synthetic database, Auth project and private bucket. Never assume Vercel Preview variables are isolated from Production. If isolation is unavailable, use a local disposable stack and do not run write tests on the shared deployment.
+3. With a provisioned test instructor, sign in, create a clearly synthetic draft, find/open it, edit it, reject a stale edit, archive/restore it, and sign out. Check unauthenticated API requests return 401. If storage is configured, check upload/download and version preservation with a fictional file. Record URL, full Git SHA, checks, timestamp and any omissions in the PR.
+4. Before promotion, record the last working deployment and check that its code is compatible with the schema. After promotion, repeat the smoke test; `/api/health` proves liveness, not database readiness.
+5. If the release fails, stop writes if needed and restore the prior known-good deployment using the hosting dashboard, or revert the PR through a new reviewed PR and redeploy. Do not force-push `main`. Recheck sign-in and create/find/open.
+6. Application rollback does not revert migrations or files. Before destructive data changes, require a verified synthetic restore rehearsal and an approved backup of the affected store; use a reviewed forward repair or approved restore. Do not improvise production down-migrations. No backup/restore rehearsal is claimed yet.
 
 ## Repository layout
 

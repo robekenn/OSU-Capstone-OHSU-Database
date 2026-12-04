@@ -32,3 +32,10 @@ A change can merge only when:
 - Accepted means: For code, the PR is merged after one approval and passing tests. For non-code work, a teammate has to approve it.
 - Each teammate has to contribute to every sprint.
 - Review turnaround: Reviewers respond within 24 hours; if not, ping the team chat.
+
+## High-impact changes and release checks
+
+- Authentication, schema/migrations, storage, and deployment changes require a teammate's review and passing CI before merge, including the relevant instructor-access, PostgreSQL API, attachment, or SQL tests. Describe any mock/test-double boundary; CI does not prove hosted identity or storage configuration.
+- Exercise a change on an isolated preview with synthetic data before promoting it. Follow the preview and rollback procedure in [README.md](README.md#preview-and-rollback). Do not connect previews or destructive tests to a shared database.
+- Never rewrite an applied migration. Include rollout order and recovery steps for changes that depend on a migration. A successful application rollback does not undo database or object-store changes.
+- The Definition of Shipped and partner agreement stay in Microsoft Teams, not this public repository. Only approved technical consequences belong in requirements or design. Sprint notes must link attributable PRs and reviews; do not reconstruct missing reviews after the fact.

@@ -85,6 +85,22 @@ jobs:
     name: App lint, test, build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16.15
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: ohsu_sim_server_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Disposable CI service only; never a shared or production database.
+      TEST_DATABASE_URL: postgres://postgres@localhost:5432/ohsu_sim_server_test
     steps:
       - uses: actions/checkout@v5
 

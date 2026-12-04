@@ -216,13 +216,13 @@ Run these from the repository root. README.md ("Run the app") has the full local
 | Lint (oxlint) | `npm run lint` |
 | Type check | `npm run typecheck` |
 | Tests | `npm test` (client: Node test runner via tsx; server: vitest) |
-| Server database tests | `TEST_DATABASE_URL=postgres://…/ohsu_sim_server_test npm test --workspace server` (skipped without the variable; wipes that database, whose name must end in `_test`) |
+| Server database tests | `TEST_DATABASE_URL=postgres://…/ohsu_sim_server_test npm test --workspace server` (skipped without the variable; wipes that database, whose name must end in `_test`; `server/vitest.config.ts` runs test files one at a time so they don't wipe each other's data) |
 | Build | `npm run build` |
 | Schema tests | `bash db/test.sh` (needs PostgreSQL; set the `PG*` variables) |
 | Start the API | `npm run dev --workspace server` (reads `server/.env`) |
 | Start the client | `npm run dev --workspace client` |
 
-Not set up yet: a formatter, a migration runner, and seed data. When you change `db/schema.sql`, also add a numbered file in `db/migrations/` if existing databases need the change; migrations are applied by hand with `psql`. CI does not set `TEST_DATABASE_URL`, so the server's database tests are skipped there; run them locally when you change server routes or queries. Say so in the pull request rather than claiming checks ran that didn't.
+Not set up yet: a formatter, a migration runner, and seed data. When you change `db/schema.sql`, also add a numbered file in `db/migrations/` if existing databases need the change; migrations are applied by hand with `psql`. CI sets `TEST_DATABASE_URL` to a disposable PostgreSQL service, so API database tests run on every PR. Run them locally too when changing server routes or queries. Say so in the pull request rather than claiming checks ran that didn't.
 
 For all code:
 
