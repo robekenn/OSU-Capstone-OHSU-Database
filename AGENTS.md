@@ -188,7 +188,19 @@ Until the hosting model and production sign-in are approved, avoid assumptions t
 
 The repository layout, commands, and CI are documented in README.md ("Run the app", "App checks", "Repository layout", "Continuous integration"). Run the README's lint, typecheck, test, and build commands before requesting review.
 
-When you change `db/schema.sql`, also add a numbered file in `db/migrations/` if existing databases need the change. Say in the pull request which checks you ran, and do not claim checks ran that didn't.
+| Purpose | Command |
+|---|---|
+| Install dependencies | `npm ci` (Node 22.12 or newer) |
+| Lint (oxlint) | `npm run lint` |
+| Type check | `npm run typecheck` |
+| Tests | `npm test` (client: Node test runner via tsx; server: vitest) |
+| Server database tests | `TEST_DATABASE_URL=postgres://…/ohsu_sim_server_test npm test --workspace server` (skipped without the variable; wipes that database, whose name must end in `_test`; `server/vitest.config.ts` runs test files one at a time so they don't wipe each other's data) |
+| Build | `npm run build` |
+| Schema tests | `bash db/test.sh` (needs PostgreSQL; set the `PG*` variables) |
+| Start the API | `npm run dev --workspace server` (reads `server/.env`) |
+| Start the client | `npm run dev --workspace client` |
+
+Not set up yet: a formatter, a migration runner, and seed data. When you change `db/schema.sql`, also add a numbered file in `db/migrations/` if existing databases need the change; migrations are applied by hand with `psql`. CI sets `TEST_DATABASE_URL` to a disposable PostgreSQL service, so API database tests run on every PR. Run them locally too when changing server routes or queries. Say so in the pull request rather than claiming checks ran that didn't.
 
 For all code:
 

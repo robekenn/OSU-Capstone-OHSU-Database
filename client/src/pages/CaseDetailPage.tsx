@@ -4,6 +4,7 @@ import { getCase, setCaseArchived } from '../api/cases'
 import type { CaseDetail } from '../api/cases'
 import { CaseAttachments } from '../components/CaseAttachments'
 import { CaseContentView } from '../components/CaseContentView'
+import { CaseExport } from '../components/CaseExport'
 import { casesReturnTo } from './caseFilters'
 
 type DetailState =
@@ -78,6 +79,7 @@ function CaseDetailContent({ caseId }: { caseId: string }) {
     {detail && (version ? <>
       <p>Status: {version.status} · Version: {version.versionNumber}</p>
       <p>Saved: {date && !Number.isNaN(date.getTime()) ? <time dateTime={version.createdAt}>{date.toLocaleString()}</time> : 'Not available'}</p>
+      <CaseExport key={version.id} versionId={version.id} />
       <CaseContentView content={version.content} />
       <CaseAttachments key={version.id + ':' + detail.archived} caseId={String(detail.id)} versionId={version.id} />
     </> : <p>No current version is available for this case.</p>)}

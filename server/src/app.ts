@@ -2,6 +2,7 @@ import express from 'express'
 import { requireInstructor } from './auth.js'
 import { attachmentsRouter } from './routes/attachments.js'
 import { casesRouter } from './routes/cases.js'
+import { exportsRouter } from './routes/exports.js'
 import { lookupsRouter } from './routes/lookups.js'
 
 export function createApp() {
@@ -19,6 +20,7 @@ export function createApp() {
   })
   app.use('/api/cases/:caseId/attachments', attachmentsRouter())
   app.use('/api/cases', casesRouter())
+  app.use('/api/case-versions', exportsRouter())
   app.use('/api', lookupsRouter())
 
   // Any other /api URL gets a 404 as JSON.
